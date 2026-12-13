@@ -116,14 +116,13 @@
         </div>
     </div>
 
-    <div class="container" id="finalScreen">
-        <div class="subtitle">Make a wish</div>
-        <div class="final-title">У каждой звезды сегодня ночью есть причина сиять</div>
-        <div class="final-desc">Нажми на кнопку ниже, чтобы по небу пролетела твоя звезда, и загадай желание — оно обязательно сбудется.</div>
+        <div class="container" id="finalScreen">
+        <div class="final-title">Если есть какое-то желание — самое время</div>
         <button class="wish-btn" onclick="launchWishStar(false)">Запустить звезду ✨</button>
         <div class="wish-counter" id="wishStatus"></div>
-        <div class="back-link" onclick="backToPlayer()">← Вернуться к песне</div>
+        <div class="back-link" onclick="backToPlayer()">← Назад к треку</div>
     </div>
+        
 
     <div class="star-toast" id="starToast"></div>
     <script>
@@ -272,35 +271,42 @@
             toastTimer = setTimeout(function() { toast.style.display = 'none'; }, 3800);
         }
 
-        function launchWishStar(silent) {
-            wishStars.push({ x: canvas.width * 0.08, y: canvas.height * 0.16, vx: canvas.width / 115, vy: canvas.height / 250, life: 1 });
+                        function launchWishStar(silent) {
+            wishStars.push({
+                x: canvas.width * 0.05,
+                y: canvas.height * 0.14,
+                vx: canvas.width / 380,
+                vy: canvas.height / 750,
+                life: 1
+            });
             if (!silent) {
-                document.getElementById('wishStatus').textContent = "🌠 Звезда полетела — загадывай желание...";
+                document.getElementById('wishStatus').textContent = "🌠 Звезда летит...";
             }
         }
 
         canvas.addEventListener('touchmove', function(e) {
             var t = e.touches[0];
             trail.push({ x: t.clientX, y: t.clientY, r: 2, a: 1 });
-            constellationGlow = 0.85;
+            constellationGlow = 0.9;
         }, { passive: true });
 
         canvas.addEventListener('click', function(e) {
-            constellationGlow = 0.85;
+            constellationGlow = 0.9;
             for (var k = 0; k < specialStars.length; k++) {
                 var s = specialStars[k];
                 if (Math.hypot(s.x - e.clientX, s.y - e.clientY) < 35) { showToast(s.msg); return; }
             }
             stars.push({ x: e.clientX, y: e.clientY, r: 2.5, a: 1, s: 0.01 });
         });
+
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             var pts = letterShapes[herLetter.toUpperCase()];
             if (pts) {
-                if (constellationGlow > 0.28) constellationGlow -= 0.005;
-                ctx.strokeStyle = 'rgba(140, 190, 255, ' + (constellationGlow * 0.55) + ')';
-                ctx.lineWidth = 1.2;
+                if (constellationGlow > 0.35) constellationGlow -= 0.005;
+                ctx.strokeStyle = 'rgba(140, 190, 255, ' + (constellationGlow * 0.6) + ')';
+                ctx.lineWidth = 1.3;
                 ctx.beginPath();
                 for (var c = 0; c < pts.length; c++) {
                     var px = pts[c][0] * canvas.width;
@@ -311,8 +317,8 @@
 
                 for (var d = 0; d < pts.length; d++) {
                     ctx.beginPath();
-                    ctx.arc(pts[d][0] * canvas.width, pts[d][1] * canvas.height, 2.8, 0, Math.PI * 2);
-                    ctx.fillStyle = 'rgba(215, 235, 255, ' + constellationGlow + ')';
+                    ctx.arc(pts[d][0] * canvas.width, pts[d][1] * canvas.height, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(220, 238, 255, ' + constellationGlow + ')';
                     ctx.fill();
                 }
             }
@@ -336,11 +342,19 @@
             }
             for (var w = wishStars.length - 1; w >= 0; w--) {
                 var ws = wishStars[w];
-                ctx.beginPath(); ctx.moveTo(ws.x, ws.y); ctx.lineTo(ws.x - ws.vx * 12, ws.y - ws.vy * 12);
-                ctx.strokeStyle = 'rgba(255, 248, 210, ' + ws.life + ')'; ctx.lineWidth = 2.8; ctx.stroke();
-                ctx.beginPath(); ctx.arc(ws.x, ws.y, 4, 0, Math.PI * 2);
-                ctx.fillStyle = '#ffffff'; ctx.fill();
-                ws.x += ws.vx; ws.y += ws.vy; ws.life -= 0.008;
+                ctx.beginPath();
+                ctx.moveTo(ws.x, ws.y);
+                ctx.lineTo(ws.x - ws.vx * 35, ws.y - ws.vy * 35);
+                ctx.strokeStyle = 'rgba(255, 248, 210, ' + ws.life + ')';
+                ctx.lineWidth = 2.8;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(ws.x, ws.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ws.x += ws.vx;
+                ws.y += ws.vy;
+                ws.life -= 0.0024;
                 if (ws.life <= 0) wishStars.splice(w, 1);
             }
             requestAnimationFrame(draw);
