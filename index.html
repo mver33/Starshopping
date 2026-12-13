@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Look at the sky tonight...</title>
+    <style>
+        @import url('https://googleapis.com');
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background: radial-gradient(ellipse at bottom, #0d1d31 0%, #04070e 100%);
+            color: #e0e8f5; font-family: 'Montserrat', sans-serif;
+            min-height: 100vh; overflow: hidden; display: flex;
+            flex-direction: column; align-items: center; justify-content: center;
+            position: relative; user-select: none;
+        }
+        #stars-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+        .intro-screen {
+            position: relative; z-index: 5; text-align: center; padding: 25px;
+            max-width: 420px; transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .intro-screen.hide { opacity: 0; transform: scale(0.92); pointer-events: none; position: absolute; }
+        .portal-star {
+            width: 80px; height: 80px; margin: 0 auto 28px; border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, #8cb8ff 45%, rgba(65, 120, 230, 0) 72%);
+            box-shadow: 0 0 35px #6ea4ff, 0 0 70px rgba(90, 150, 255, 0.5);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            animation: pulseStar 2.6s infinite ease-in-out;
+        }
+        .portal-star::after { content: '✦'; color: #0b162c; font-size: 1.6rem; }
+        @keyframes pulseStar {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 30px #6ea4ff, 0 0 60px rgba(90, 150, 255, 0.4); }
+            50% { transform: scale(1.14); box-shadow: 0 0 45px #9ec2ff, 0 0 90px rgba(110, 170, 255, 0.75); }
+        }
+        .intro-text { font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; line-height: 1.5; color: #dce8ff; margin-bottom: 10px; }
+        .intro-sub { font-size: 0.78rem; color: #7e9bc7; letter-spacing: 1px; }
+        .hint-top {
+            position: fixed; top: 16px; font-size: 0.7rem; color: rgba(154, 179, 216, 0.55);
+            letter-spacing: 0.8px; z-index: 2; pointer-events: none; text-align: center;
+            padding: 0 15px; opacity: 0; transition: opacity 1s ease;
+        }
+        .hint-top.visible { opacity: 1; }
+        .container {
+            position: relative; z-index: 2; max-width: 600px; width: 90%; text-align: center;
+            padding: 32px 22px; background: rgba(12, 24, 46, 0.52); backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(100, 160, 255, 0.2);
+            border-radius: 26px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 35px rgba(56, 114, 219, 0.15);
+            opacity: 0; transform: translateY(25px); pointer-events: none;
+            transition: opacity 0.9s ease 0.3s, transform 0.9s ease 0.3s;
+        }
+        .container.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .subtitle { font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: #7aa2f7; margin-bottom: 14px; opacity: 0.9; }
+        .lyrics-stage { min-height: 155px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 8px 0 16px; }
+        .lyric-en { font-family: 'Cormorant Garamond', serif; font-size: 1.65rem; line-height: 1.4; color: #ffffff; text-shadow: 0 0 22px rgba(122, 162, 247, 0.45); transition: opacity 0.3s ease, transform 0.3s ease; }
+        .lyric-ru { font-size: 0.9rem; color: #9ab3d8; font-style: italic; margin-top: 10px; line-height: 1.45; max-width: 94%; transition: opacity 0.3s ease, transform 0.3s ease; }
+        .lyric-fade-out { opacity: 0; transform: translateY(-6px); }
+        .lyric-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 14px; }
+        .nav-arrow { background: rgba(122, 162, 247, 0.1); border: 1px solid rgba(122, 162, 247, 0.25); color: #b8ccf0; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 0.85rem; }
+        .line-counter { font-size: 0.74rem; color: #6c88b5; letter-spacing: 1px; }
+        .player-wrapper { padding-top: 16px; border-top: 1px solid rgba(122, 162, 247, 0.15); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .progress-container { width: 100%; max-width: 340px; height: 6px; background: rgba(122, 162, 247, 0.15); border-radius: 10px; cursor: pointer; }
+        .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #5d8ef7, #9ec0ff); border-radius: 10px; box-shadow: 0 0 10px rgba(122, 162, 247, 0.6); }
+        .play-btn { background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%); border: 1px solid rgba(145, 185, 255, 0.35); color: #fff; width: 52px; height: 52px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; box-shadow: 0 0 20px rgba(78, 130, 230, 0.35); }
+        .track-info { font-size: 0.76rem; color: #8ea8cf; letter-spacing: 1px; }
+        .secret-note { margin-top: 18px; font-size: 0.8rem; color: #9ec0ff; cursor: pointer; padding: 8px 14px; border-radius: 12px; background: rgba(122, 162, 247, 0.08); border: 1px solid rgba(122, 162, 247, 0.18); display: inline-block; }
+        .hidden-message { max-height: 0; overflow: hidden; transition: max-height 0.7s ease, margin-top 0.7s ease, opacity 0.7s ease; opacity: 0; font-size: 0.88rem; line-height: 1.55; color: #dce8ff; padding: 0 6px; }
+        .hidden-message.show { max-height: 200px; margin-top: 12px; opacity: 1; }
+        .star-toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: rgba(18, 35, 68, 0.94); border: 1px solid rgba(140, 190, 255, 0.4); color: #eaf2ff;
+            padding: 11px 18px; border-radius: 18px; font-size: 0.82rem; z-index: 10; opacity: 0;
+            pointer-events: none; transition: all 0.4s ease; text-align: center; max-width: 88%;
+        }
+        .star-toast.active { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+    <canvas id="stars-canvas"></canvas>
+
+    <div class="intro-screen" id="introScreen">
+        <div class="portal-star" id="portalStar"></div>
+        <div class="intro-text">Нажми на звезду, чтобы открыть то, что я не всегда могу сказать вслух</div>
+        <div class="intro-sub">Лучше слушать со звуком</div>
+    </div>
+
+    <div class="hint-top" id="hintTop">Проведи пальцем по небу или нажми на яркие звёзды ✨</div>
+
+    <div class="container" id="mainContainer">
+        <div class="subtitle">For someone special</div>
+        <div class="lyrics-stage">
+            <div class="lyric-en" id="lyricEn">...</div>
+            <div class="lyric-ru" id="lyricRu">Прислушайся...</div>
+        </div>
+        <div class="lyric-controls">
+            <button class="nav-arrow" id="prevLine">←</button>
+            <span class="line-counter" id="lineCounter">1 / 37</span>
+            <button class="nav-arrow" id="nextLine">→</button>
+        </div>
+        <div class="player-wrapper">
+            <div class="progress-container" id="progressContainer"><div class="progress-bar" id="progressBar"></div></div>
+            <button class="play-btn" id="playBtn">▶</button>
+            <div class="track-info">Lil Peep — Star Shopping</div>
+            <audio id="audioTrack"><source src="star_shopping.mp3"></audio>
+        </div>
+        <div class="secret-note" id="secretBtn">Нажми сюда, если интересно, к чему это всё</div>
+        <div class="hidden-message" id="hiddenMsg">
+            К сожалению, я не всегда умею в нужный момент подобрать нужные слова. Извини за это. Просто хотел, чтобы ты знала — ты для меня правда важна, и эта песня лучше всего передаёт то, что у меня на душе.
+        </div>
+    </div>
+
+    <div class="star-toast" id="starToast"></div>
+
+    <script>
+        const lyricsData = [
+            { time: 0, en: "...", ru: "Прислушайся..." },
+            { time: 21.0, en: "Wait right here", ru: "Подожди прямо здесь" },
+            { time: 23.8, en: "I'll be back in the morning", ru: "Я вернусь утром" },
+            { time: 26.5, en: "I know that I'm not that important to you", ru: "Я знаю, что, может, не так много значу для тебя..." },
+            { time: 29.2, en: "But to me, girl, you're so much more than gorgeous", ru: "Но для меня ты гораздо больше, чем просто красивая" },
+            { time: 32.2, en: "So much more than perfect", ru: "Гораздо больше, чем идеал" },
+            { time: 34.8, en: "Right now I know that I'm not really worth it", ru: "Прямо сейчас я знаю, что, может, не совсем этого стою" },
+            { time: 37.5, en: "If you give me time, I could work on it", ru: "Но если дашь мне время, я постараюсь стать лучше" },
+            { time: 40.0, en: "Give me some time while I work on it", ru: "Дай мне немного времени..." },
+            { time: 42.3, en: "Losin' your patience, and, girl, I don't blame you", ru: "Ты теряешь терпение, и я тебя совсем не виню" },
+            { time: 44.8, en: "The Earth's in rotation, you're waitin' for me", ru: "Земля вращается, а ты всё ждёшь меня" },
+            { time: 47.5, en: "Look at my face when I'm lonely", ru: "Посмотри на меня, когда мне одиноко..." },
+            { time: 49.5, en: "'Cause we only have one conversation a week", ru: "Ведь мы говорим всего раз в неделю" },
+            { time: 52.0, en: "That's why your friends always hatin' on me", ru: "Поэтому твои друзья меня так недолюбливают" },
+            { time: 54.8, en: "Fuck 'em though, I did this all by myself", ru: "Плевать на них, я всего добился сам" },
+            { time: 57.5, en: "Matter of fact, I ain't never asked no one for help", ru: "По правде говоря, я ни у кого не просил помощи" },
+            { time: 60.0, en: "And that's why I don't pick up my phone when it rings", ru: "И поэтому я не беру трубку, когда звонит телефон" },
+            { time: 62.8, en: "None of my exes is over Lil Peep", ru: "Никто из бывших так и не забыл меня" },
+            { time: 65.2, en: "Nobody flexin' as much as I be", ru: "Никто не живёт так, как я" },
+            { time: 67.8, en: "That's why she text me and tell me she love me", ru: "Поэтому она пишет и говорит, что любит" },
+            { time: 70.5, en: "She know that someday I'll be over the sea", ru: "Она знает, что однажды я уеду далеко за океан" },
+            { time: 73.2, en: "Makin' my money and smokin' my weed", ru: "Буду делать деньги и жить своей жизнью" },
+            { time: 75.5, en: "I think it's funny, she open up to me", ru: "Забавно, как она открывается мне..." },
+            { time: 78.0, en: "Get comfortable with me once I got it comin'", ru: "Ей становится так уютно рядом со мной" },
+            { time: 80.5, en: "I love her, she love me", ru: "Она нравится мне, а я нравлюсь ей" },
+            { time: 82.0, en: "I know that I'm nothing like someone the family want me to be", ru: "Я знаю, что совсем не похож на того, кого хочет видеть её семья" },
+            { time: 85.8, en: "If I find a way, would you walk it with me?", ru: "Но если я найду путь — пойдёшь ли ты по нему со мной?" },
+            { time: 88.5, en: "Look at my face while you talkin' to me", ru: "Смотри мне в глаза, когда говоришь со мной..." },
+            { time: 91.0, en: "'Cause we only have one conversation a week", ru: "Ведь у нас всего один разговор в неделю" },
+            { time: 93.8, en: "Can I get one conversation at least?", ru: "Могу я получить хотя бы один разговор?" },
+            { time: 96.5, en: "Shout out to everyone makin' my beats, you helpin' me preach", ru: "Спасибо всем, кто пишет мне биты — вы помогаете мне выговориться" },
+            { time: 100.5, en: "This music's the only thing keepin' the peace when I'm fallin' to pieces", ru: "Музыка — единственное, что спасает, когда я рассыпаюсь на части" },
+            { time: 104.5, en: "Look at the sky tonight, all of the stars have a reason", ru: "Посмотри на небо сегодня ночью: у каждой звезды есть причина" },
+            { time: 110.0, en: "A reason to shine, a reason like mine", ru: "Причина сиять — такая же причина, как и ты у меня" },
+            { time: 112.5, en: "And I'm fallin' to pieces", ru: "И я рассыпаюсь на части" },
+            { time: 115.0, en: "Look at the sky tonight, all of those stars have a reason...", ru: "Посмотри на небо сегодня ночью, у всех звёзд есть причина..." },
+            { time: 120.0, en: "✨", ru: "Посмотри на небо сегодня ночью..." }
+        ];
+
+        let currentIndex = 0, isPlaying = false, toastTimeout;
+        const lyricEn = document.getElementById('lyricEn');
+        const lyricRu = document.getElementById('lyricRu');
+        const lineCounter = document.getElementById('lineCounter');
+        const audio = document.getElementById('audioTrack');
+        const playBtn = document.getElementById('playBtn');
+        const canvas = document.getElementById('stars-canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [], shootingStars = [], specialStars = [], trailParticles = [];
+
+        function updateLyricDisplay(index) {
+            if (index === currentIndex && lyricEn.textContent === lyricsData[index].en) return;
+            currentIndex = index;
+            lyricEn.classList.add('lyric-fade-out');
+            lyricRu.classList.add('lyric-fade-out');
+            setTimeout(() => {
+                lyricEn.textContent = lyricsData[currentIndex].en;
+                lyricRu.textContent = lyricsData[currentIndex].ru;
+                lineCounter.textContent = (currentIndex + 1) + ' / ' + lyricsData.length;
+                lyricEn.classList.remove('lyric-fade-out');
+                lyricRu.classList.remove('lyric-fade-out');
+            }, 220);
+        }
+
+        document.getElementById('portalStar').addEventListener('click', () => {
+            document.getElementById('introScreen').classList.add('hide');
+            document.getElementById('mainContainer').classList.add('visible');
+            document.getElementById('hintTop').classList.add('visible');
+            for (let i = 0; i < 6; i++) {
+                shootingStars.push({ x: Math.random() * canvas.width, y: Math.random() * (canvas.height * 0.5), vx: (Math.random() - 0.5) * 8 + 4, vy: Math.random() * 4 + 2, life: 1 });
+            }
+            audio.play().then(() => { isPlaying = true; playBtn.textContent = '❚❚'; }).catch(() => {});
+        });
+
+        document.getElementById('prevLine').addEventListener('click', () => updateLyricDisplay((currentIndex - 1 + lyricsData.length) % lyricsData.length));
+        document.getElementById('nextLine').addEventListener('click', () => updateLyricDisplay((currentIndex + 1) % lyricsData.length));
+        document.getElementById('secretBtn').addEventListener('click', () => document.getElementById('hiddenMsg').classList.toggle('show'));
+
+        playBtn.addEventListener('click', () => {
+            if (isPlaying) { audio.pause(); playBtn.textContent = '▶'; }
+            else { audio.play().catch(() => alert('Проверьте файл star_shopping.mp3')); playBtn.textContent = '❚❚'; }
+            isPlaying = !isPlaying;
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) document.getElementById('progressBar').style.width = ((audio.currentTime / audio.duration) * 100) + '%';
+            for (let i = lyricsData.length - 1; i >= 0; i--) {
+                if (audio.currentTime >= lyricsData[i].time) {
+                    if (currentIndex !== i) updateLyricDisplay(i);
+                    break;
+                }
+            }
+        });
+
+        audio.addEventListener('ended', () => { isPlaying = false; playBtn.textContent = '▶'; updateLyricDisplay(0); });
+        document.getElementById('progressContainer').addEventListener('click', (e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (audio.duration) audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+        });
+
+        const specialMessages = [
+            "✨ Ты чаще появляешься в моих мыслях, чем кажется",
+            "🌙 С тобой очень легко и спокойно",
+            "💫 Эта песня сразу напомнила мне о тебе"
+        ];
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        for (let i = 0; i < 120; i++) stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, radius: Math.random() * 1.5 + 0.3, alpha: Math.random(), speed: Math.random() * 0.015 + 0.004 });
+        for (let i = 0; i < 3; i++) specialStars.push({ x: (canvas.width * 0.18) + Math.random() * (canvas.width * 0.64), y: (canvas.height * 0.1) + (i * canvas.height * 0.35), radius: 4.5, pulse: i * 1.5, msg: specialMessages[i] });
+
+        function addTrail(x, y) {
+            for (let i = 0; i < 2; i++) trailParticles.push({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 10, radius: Math.random() * 2 + 0.8, alpha: 1 });
+        }
+        canvas.addEventListener('touchmove', (e) => addTrail(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+        canvas.addEventListener('mousemove', (e) => { if (e.buttons === 1) addTrail(e.clientX, e.clientY); });
+
+        canvas.addEventListener('click', (e) => {
+            let hit = false;
+            specialStars.forEach(s => {
+                if (Math.hypot(s.x - e.clientX, s.y - e.clientY) < 32) {
+                    const toast = document.getElementById('starToast');
+                    toast.textContent = s.msg;
+                    toast.classList.add('active');
+                    clearTimeout(toastTimeout);
+                    toastTimeout = setTimeout(() => toast.classList.remove('active'), 3500);
+                    hit = true;
+                }
+            });
+            stars.push({ x: e.clientX, y: e.clientY, radius: 2.5, alpha: 1, speed: 0.01 });
+            if (!hit) shootingStars.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - 0.5) * 6 + 3, vy: Math.random() * 3 + 2, life: 1 });
+        });
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(s => {
+                s.alpha += s.speed;
+                if (s.alpha > 1 || s.alpha < 0.15) s.speed = -s.speed;
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(185, 215, 255, ' + s.alpha + ')'; ctx.fill();
+            });
+            specialStars.forEach(s => {
+                s.pulse += 0.04;
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff5cc'; ctx.shadowBlur = (Math.sin(s.pulse) * 3 + 7) * 2; ctx.shadowColor = '#8cb8ff'; ctx.fill(); ctx.shadowBlur = 0;
+            });
+            for (let i = trailParticles.length - 1; i >= 0; i--) {
+                const p = trailParticles[i];
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(150, 200, 255, ' + p.alpha + ')'; ctx.fill();
+                p.alpha -= 0.03; if (p.alpha <= 0) trailParticles.splice(i, 1);
+            }
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                const ss = shootingStars[i];
+                ctx.beginPath(); ctx.moveTo(ss.x, ss.y); ctx.lineTo(ss.x - ss.vx * 5, ss.y - ss.vy * 5);
+                ctx.strokeStyle = 'rgba(170, 210, 255, ' + ss.life + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+                ss.x += ss.vx; ss.y += ss.vy; ss.life -= 0.025;
+if (ss.life <= 0) shootingStars.splice(i, 1);
+}
+requestAnimationFrame(animate);
+}
+animate();
