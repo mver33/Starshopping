@@ -194,11 +194,12 @@
             audio.play().then(function() { playBtn.textContent = '❚❚'; }).catch(function() {});
         }
 
-        function showFinalScreen() {
+                function showFinalScreen() {
             document.getElementById('mainContainer').style.display = 'none';
             document.getElementById('finalScreen').style.display = 'block';
-            launchWishStar(true);
+            document.getElementById('wishStatus').textContent = "";
         }
+
 
         function backToPlayer() {
             document.getElementById('finalScreen').style.display = 'none';
@@ -271,7 +272,7 @@
             toastTimer = setTimeout(function() { toast.style.display = 'none'; }, 3800);
         }
 
-                        function launchWishStar(silent) {
+                                function launchWishStar() {
             wishStars.push({
                 x: canvas.width * 0.05,
                 y: canvas.height * 0.14,
@@ -279,10 +280,13 @@
                 vy: canvas.height / 750,
                 life: 1
             });
-            if (!silent) {
-                document.getElementById('wishStatus').textContent = "🌠 Звезда летит...";
-            }
+            var status = document.getElementById('wishStatus');
+            status.textContent = "🌠 Звезда летит...";
+            setTimeout(function() {
+                status.textContent = "✨ Пусть загаданное сбудется";
+            }, 6500);
         }
+
 
         canvas.addEventListener('touchmove', function(e) {
             var t = e.touches[0];
